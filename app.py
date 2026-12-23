@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
+import urllib.request
 from pathlib import Path
 from typing import List
 
@@ -41,11 +42,18 @@ ARTIFACTS_DIR = ROOT / "artifacts"
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# Load slim StoryGPT weights once on startup
+# Load slim StoryGPT weights once on startup (auto-fetch from GitHub if omitted for HF git push)
 _ckpt_path = DEPLOY_DIR / "storygpt_nano.pt"
 _tok_path = DEPLOY_DIR / "tokenizer.json"
 _metrics_path = DEPLOY_DIR / "metrics.json"
 _lora_comp_path = ARTIFACTS_DIR / "lora_comparison.json"
+
+WEIGHTS_URL = (
+    "https://raw.githubusercontent.com/suleman2244/storybookllm/main/deploy/storygpt_nano.pt"
+)
+if not _ckpt_path.exists():
+    _ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    urllib.request.urlretrieve(WEIGHTS_URL, _ckpt_path)
 
 _ckpt = torch.load(_ckpt_path, map_location="cpu", weights_only=False)
 MODEL = StoryGPT(ModelConfig.from_dict(_ckpt["model_config"])).to(DEVICE)
