@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StoryLLM — Chat</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Minimal Chat Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="logo">S</span>
+        <span class="brand-name">StoryLLM</span>
+      </div>
+
+      <div class="mode-switch" role="group" aria-label="Choose model">
+        <button class="mode-btn active" data-mode="lora" title="Phase 2: Qwen2.5-0.5B fine-tuned with your LoRA adapter">
+          My Fine-Tuned
+        </button>
+        <button class="mode-btn" data-mode="base" title="Phase 2: Untuned Qwen2.5-0.5B-Instruct">
+          Base Qwen
+        </button>
+        <button class="mode-btn" data-mode="scratch" title="Phase 1: Mini-GPT you built & trained from scratch">
+          From Scratch
+        </button>
+        <button class="mode-btn" data-mode="compare" title="Compare Base vs Fine-Tuned side by side">
+          Compare
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button class="ghost-btn" id="new-chat-btn" title="Start a new chat">New</button>
+        <button class="ghost-btn ghost-accent" id="learn-btn">What I Learned</button>
+      </div>
+    </header>
+
+    <!-- Main Centered Chat Stream -->
+    <main class="chat-scroll" id="chat-scroll">
+      <div class="chat-container" id="chat-container">
+        <div class="empty-state" id="empty-state">
+          <h1>Talk to the models you trained.</h1>
+          <p class="empty-sub" id="mode-description">
+            Chatting with <strong>Qwen2.5-0.5B + your LoRA adapter</strong> — fine-tuned locally on Apple M4 to write structured bedtime stories with a Title &amp; Moral.
+          </p>
+          <div class="starter-grid">
+            <button class="starter-card" data-prompt='Write a short bedtime story that begins with: "Once upon a time, a tiny fox..."'>
+              Write a story about a tiny fox
+            </button>
+            <button class="starter-card" data-prompt='Write a short bedtime story that begins with: "One rainy afternoon, Maya discovered a talking..."'>
+              A rainy day discovery
+            </button>
+            <button class="starter-card" data-prompt="Once upon a time, a little robot walked into the forest">
+              A little robot in the forest
+            </button>
+            <button class="starter-card" data-prompt='Write a short bedtime story that begins with: "Leo wanted to share his last cookie..."'>
+              Sharing the last cookie
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Simple Bottom Composer -->
+    <footer class="composer-wrap">
+      <form class="composer" id="chat-form">
+        <textarea
+          id="chat-input"
+          rows="1"
+          placeholder="Message StoryLLM…"
+          autocomplete="off"
+        ></textarea>
+        <button type="submit" class="send-btn" id="send-btn" aria-label="Send message">
+          ↑
+        </button>
+      </form>
+      <div class="composer-foot">
+        <span id="status-line">Running 100% locally on Apple M4</span>
+        <span class="foot-links">
+          <button type="button" class="link-btn" id="toggle-temp">Temp: <span id="temp-label">0.75</span></button>
+          <input type="range" id="temp-range" min="0" max="1.4" step="0.05" value="0.75" class="hidden" />
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide-over "What I Learned" Drawer (keeps main UI super clean!) -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+  <aside class="drawer hidden" id="learn-drawer" aria-label="What I Learned and Model Details">
+    <div class="drawer-head">
+      <h2>What I Built &amp; Learned</h2>
+      <button class="ghost-btn" id="close-drawer-btn">Close</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="dtab active" data-dtab="summary">Overview</button>
+      <button class="dtab" data-dtab="training">Loss Curve</button>
+      <button class="dtab" data-dtab="attention">Attention</button>
+      <button class="dtab" data-dtab="tokens">Tokens</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Overview -->
+      <section class="dpanel active" id="dpanel-summary">
+        <div class="learn-card">
+          <span class="step-tag">Phase 1 · Pretraining from Scratch</span>
+          <h3>StoryGPT (PyTorch MPS)</h3>
+          <p>Built a decoder-only Transformer with zero black boxes: <strong>RMSNorm</strong>, <strong>RoPE</strong>, <strong>Causal Self-Attention</strong>, <strong>SwiGLU FFN</strong>, and a custom BPE tokenizer trained on 5.2M TinyStories tokens.</p>
+          <div class="mini-stats" id="scratch-stats">Loading…</div>
+        </div>
+
+        <div class="learn-card">
+          <span class="step-tag step-tag-warm">Phase 2 · Fine-Tuning with LoRA</span>
+          <h3>Qwen2.5-0.5B + Apple MLX Adapter</h3>
+          <p>Froze the pretrained 0.5B weights and trained tiny rank-8 LoRA matrices (<code>W' = W + B·A</code>) on chat-formatted stories so the model consistently outputs a <strong>Title</strong>, <strong>Story</strong>, and closing <strong>Moral</strong>.</p>
+          <div class="mini-stats" id="lora-stats">Loading…</div>
+        </div>
+
+        <div class="learn-card">
+          <span class="step-tag">Key Takeaway</span>
+          <h3>Why both matter in AI</h3>
+          <ul class="learn-list">
+            <li><strong>Pretraining</strong> teaches language structure from scratch (huge data &amp; compute cost).</li>
+            <li><strong>Fine-tuning (LoRA)</strong> teaches a specific format, tone, or domain in minutes using &lt;1% trainable parameters.</li>
+            <li>Use <strong>Compare</strong> mode in chat to watch the exact before/after difference!</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Training Curve -->
+      <section class="dpanel" id="dpanel-training">
+        <p class="drawer-hint">Phase 1 cross-entropy loss dropped from random guessing (~ln 4096 = 8.32) as the model learned English syntax.</p>
+        <div id="drawer-loss-chart" class="chart-box"></div>
+        <div id="drawer-samples" class="mini-samples"></div>
+      </section>
+
+      <!-- Attention -->
+      <section class="dpanel" id="dpanel-attention">
+        <p class="drawer-hint">Peek inside your Phase 1 model's causal self-attention weights on any short sentence.</p>
+        <div class="drawer-inline">
+          <input type="text" id="attn-input" value="Once upon a time, a little dog found a ball." />
+          <button class="btn-sm" id="attn-run-btn">Inspect</button>
+        </div>
+        <div class="drawer-inline">
+          <select id="attn-layer"></select>
+          <select id="attn-head"></select>
+          <span class="drawer-hint" id="attn-readout">Hover a cell</span>
+        </div>
+        <div id="drawer-heatmap" class="heatmap-wrap"></div>
+      </section>
+
+      <!-- Tokens -->
+      <section class="dpanel" id="dpanel-tokens">
+        <p class="drawer-hint">See how your custom byte-level BPE tokenizer splits text into integer IDs.</p>
+        <textarea id="tok-input" rows="2">Once upon a time, a curious robot learned to read.</textarea>
+        <div class="drawer-hint" id="tok-stats"></div>
+        <div class="tok-grid" id="tok-grid"></div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

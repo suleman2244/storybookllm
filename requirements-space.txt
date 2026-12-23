@@ -1,0 +1,8 @@
+# Minimal Linux CPU dependencies for Hugging Face Spaces / cloud deployment
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.3.0
+numpy>=1.26.0
+tokenizers>=0.19.0
+fastapi>=0.111.0
+uvicorn>=0.30.0
+pyyaml>=6.0.1

@@ -1,0 +1,26 @@
+# Python / venv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Raw datasets & heavy local training checkpoints
+data/raw/
+data/processed/
+checkpoints/
+phase2_mlx_lora/data/
+phase2_mlx_lora/adapters/
+phase2_mlx_lora/fused_model/
+
+# Keep compact portfolio artifacts and slim deploy bundle tracked!
+!artifacts/
+!artifacts/*.json
+!deploy/
+!deploy/*.pt
+!deploy/*.json
+
+# macOS / editors
+.DS_Store
+.vscode/
+.idea/

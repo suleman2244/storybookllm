@@ -1,0 +1,25 @@
+{
+  "checkpoint": "checkpoints/nano/best.pt",
+  "step": 400,
+  "params": 1328256,
+  "val_loss": 3.4742,
+  "perplexity": 32.27,
+  "samples": [
+    {
+      "prompt": "Once upon a time, a tiny kitten named Luna",
+      "output": "Once upon a time, a tiny kitten named Luna was playing with a big tree. It was a little boy named Tim. She wanted to play with his mom. She had a happy dog with his house.\nThe cat said, \"You are a big, little cat!\" The bird smiled and said, \"Mom, I like you. I am sad.\" The cat said, \"That's nice bird, but you want to help you.\"\nThey became good friends and went to the ball"
+    },
+    {
+      "prompt": "One sunny morning, Tom found a shiny blue box",
+      "output": "One sunny morning, Tom found a shiny blue box. It was a small boy named Tim. Lily was happy and wanted to play with the big room. Tim liked to play with his mom. They were happy and wanted to play with her friend, a small dog named Tom. Max was very sad and said, \"I want to play with me!\"\n\"I'm sorry, you can you play with you.\"\nBut then, a little girl came down. They all had a idea."
+    },
+    {
+      "prompt": "Lily wanted to bake a cake for her mom, so",
+      "output": "Lily wanted to bake a cake for her mom, so she got to the big tree. He did not know what he had a new eyes. She was very happy. She was very excited.\n\"Look, you are very happy.\" Tim said.\nThe boy was scared. She wanted to play with the new toys, but he went to play with the tree. The dog was not happy. It was so happy. The dog said, \"I'm sorry to make your new friends?\" Tim"
+    },
+    {
+      "prompt": "The little robot walked into the forest and saw",
+      "output": "The little robot walked into the forest and saw a big house in the park. He lived in the park. She was very happy. She had a big, but he had a new friends.\n\"I am sorry, but I have to play together.\"\n\"What is a good cat.\"\n\"Hi, the cat!\" said Tom. \"It's a magic frog. Let's go back to the toy. I can have a toy and a big, a big, big tree"
+    }
+  ]
+}
