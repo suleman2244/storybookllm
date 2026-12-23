@@ -11,6 +11,12 @@ license: mit
 
 # StoryLLM — From-Scratch Mini-GPT & Apple MLX LoRA Lab
 
+[![Live Demo](https://img.shields.io/badge/🤗%20Live%20Demo-Hugging%20Face%20Spaces-ffd21e?style=for-the-badge)](https://huggingface.co/spaces/Sulaman12/storybookllm)
+[![Source Code](https://img.shields.io/badge/GitHub-storybookllm-181717?style=for-the-badge&logo=github)](https://github.com/suleman2244/storybookllm)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3ed6c4?style=for-the-badge)](https://opensource.org/licenses/MIT)
+
+> **Try it live in your browser (Free ZeroGPU):** https://huggingface.co/spaces/Sulaman12/storybookllm
+
 An end-to-end LLM engineering portfolio project running **100% locally on Apple Silicon (M4, 16 GB)**:
 
 1. **Phase 1 — Build & Pretrain a Modern Mini-GPT from Scratch (`src/storyllm/`)**:
