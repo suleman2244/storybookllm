@@ -31,6 +31,7 @@ DEPLOY_TOKENIZER_PATH = DEPLOY_DIR / "tokenizer.json"
 LORA_CONFIG_PATH = ROOT / "phase2_mlx_lora" / "lora_config.yaml"
 LORA_ADAPTER_DIR = ROOT / "phase2_mlx_lora" / "adapters"
 LORA_COMPARISON_PATH = ROOT / "artifacts" / "lora_comparison.json"
+AGENT_DEMO_PATH = ROOT / "artifacts" / "agent_demo.json"
 
 MLX_AVAILABLE = importlib.util.find_spec("mlx_lm") is not None
 
@@ -54,6 +55,7 @@ _state: Dict[str, Any] = {
     "mlx_base_tok": None,
     "mlx_lora": None,
     "mlx_lora_tok": None,
+    "mlx_coder_fn": None,
 }
 
 
@@ -208,13 +210,23 @@ def ensure_mlx_lora() -> tuple[Any, Any]:
     return _state["mlx_lora"], _state["mlx_lora_tok"]
 
 
+def ensure_mlx_coder():
+    if not MLX_AVAILABLE:
+        raise HTTPException(status_code=501, detail="MLX requires Apple Silicon.")
+    if _state["mlx_coder_fn"] is None:
+        from phase3_coding_agent.agent import make_mlx_chat_fn
+
+        _state["mlx_coder_fn"] = make_mlx_chat_fn()
+    return _state["mlx_coder_fn"]
+
+
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str
 
 
 class ChatRequest(BaseModel):
-    mode: Literal["scratch", "base", "lora", "compare"] = "scratch"
+    mode: Literal["scratch", "base", "lora", "compare", "agent"] = "agent"
     message: str = Field(..., min_length=1, max_length=1000)
     history: List[ChatMessage] = Field(default_factory=list)
     temperature: float = Field(default=0.75, ge=0.0, le=1.5)
@@ -292,6 +304,29 @@ def api_chat(req: ChatRequest) -> Dict[str, Any]:
             "tokens": res["generated_tokens"],
             "trace": res["trace"],
             "prompt": res["prompt"],
+        }
+
+    if req.mode == "agent":
+        if not MLX_AVAILABLE:
+            if AGENT_DEMO_PATH.exists():
+                demo = json.loads(AGENT_DEMO_PATH.read_text(encoding="utf-8"))
+                demo["mode"] = "agent"
+                demo["recorded"] = True
+                demo["reply"] = demo.get("summary", "")
+                return demo
+            raise HTTPException(status_code=501, detail="Coding Agent MLX runs on Apple Silicon.")
+        from phase3_coding_agent.agent import CodingAgent
+
+        chat_fn = ensure_mlx_coder()
+        agent = CodingAgent(chat_fn=chat_fn, max_steps=8)
+        res = agent.run(req.message.strip())
+        return {
+            "mode": "agent",
+            "reply": res["summary"],
+            "tests_passed": res["tests_passed"],
+            "steps": res["steps"],
+            "files": res["files"],
+            "elapsed": res["elapsed"],
         }
 
     # On Linux CPU cloud hosting (no Apple Metal), gracefully serve saved real M4 MLX results

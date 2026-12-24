@@ -3,19 +3,36 @@
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-let currentMode = "lora";
+let currentMode = "agent";
 let chatHistory = [];
 let busy = false;
 let attnData = null;
 
 const MODE_COPY = {
+  agent: "Autonomous <strong>Sandboxed Coding Agent</strong> (<code>Qwen2.5-Coder-3B</code> on Apple MLX) — writes Python code, creates <code>pytest</code> tests, runs them, and self-corrects on errors.",
   lora: "Chatting with <strong>Qwen2.5-0.5B + your LoRA adapter</strong> — fine-tuned locally on Apple M4 to write structured bedtime stories with a Title &amp; Moral.",
   base: "Chatting with <strong>untuned Qwen2.5-0.5B-Instruct</strong> — compare this against <em>My Fine-Tuned</em> to see what LoRA changed.",
   scratch: "Chatting with <strong>your from-scratch StoryGPT</strong> — built with zero black boxes in PyTorch (RMSNorm · RoPE · SwiGLU) and trained on TinyStories.",
   compare: "Side-by-side mode: sends your message to both <strong>Base Qwen</strong> and <strong>Your Fine-Tuned LoRA</strong> at the same time.",
 };
 
+const MODE_STARTERS = {
+  agent: [
+    ["Balanced brackets checker + tests", "Write a Python function is_balanced(s) to check if (), [], {} brackets are balanced, write pytest tests, and verify they pass."],
+    ["LRU Cache class + pytest", "Implement a clean LRUCache(capacity) class in Python, write pytest tests for eviction and edge cases, and run pytest."],
+    ["Password validator + tests", "Write a Python function validate_password(pw) returning (bool, list[str]) with pytest unit tests and verify all pass."],
+    ["Merge intervals + tests", "Write a Python function merge_intervals(intervals) with pytest tests for overlapping and empty cases, and run pytest."],
+  ],
+  default: [
+    ["Write a story about a tiny fox", 'Write a short bedtime story that begins with: "Once upon a time, a tiny fox..."'],
+    ["A rainy day discovery", 'Write a short bedtime story that begins with: "One rainy afternoon, Maya discovered a talking..."'],
+    ["A little robot in the forest", "Once upon a time, a little robot walked into the forest"],
+    ["Sharing the last cookie", 'Write a short bedtime story that begins with: "Leo wanted to share his last cookie..."'],
+  ],
+};
+
 const MODE_BADGE = {
+  agent: ["Coding Agent (Qwen2.5-Coder-3B)", "agent"],
   lora: ["My Fine-Tuned (LoRA)", ""],
   base: ["Base Qwen2.5-0.5B", "base"],
   scratch: ["StoryGPT (From Scratch)", "scratch"],
@@ -30,6 +47,19 @@ function setMode(mode) {
   $$(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
   const desc = $("#mode-description");
   if (desc) desc.innerHTML = MODE_COPY[mode] || "";
+  const grid = $(".starter-grid");
+  if (grid) {
+    const items = MODE_STARTERS[mode === "agent" ? "agent" : "default"];
+    grid.innerHTML = items
+      .map(([title, prompt]) => `<button class="starter-card" data-prompt="${escapeHtml(prompt)}">${escapeHtml(title)}</button>`)
+      .join("");
+    $$(".starter-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        $("#chat-input").value = card.dataset.prompt;
+        sendMessage();
+      });
+    });
+  }
 }
 
 $$(".mode-btn").forEach((btn) => {
@@ -128,7 +158,43 @@ async function sendMessage() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Request failed");
 
-    if (data.mode === "compare") {
+    if (data.mode === "agent") {
+      const [label, cls] = MODE_BADGE.agent;
+      const testPill = data.tests_passed
+        ? `<span class="pass-pill">pytest passed</span>`
+        : `<span class="fail-pill">check steps</span>`;
+      const stepsHtml = (data.steps || [])
+        .map((s) => {
+          const out = s.observation?.output || s.observation?.error || (s.observation?.path ? `wrote ${s.observation.path}` : "");
+          return `
+            <div class="agent-step">
+              <div class="agent-step-head">[${s.step}] <strong>${escapeHtml(s.tool)}</strong> ${s.ok ? "✓" : "✗"} — ${escapeHtml(s.thought || "")}</div>
+              ${out ? `<div class="agent-step-out">${escapeHtml(out)}</div>` : ""}
+            </div>`;
+        })
+        .join("");
+      const filesHtml = (data.files || [])
+        .map(
+          (f) => `
+          <div class="agent-file">
+            <div class="agent-file-name">${escapeHtml(f.path)}</div>
+            <pre><code>${escapeHtml(f.content)}</code></pre>
+          </div>`
+        )
+        .join("");
+      placeholder.innerHTML = `
+        <div class="msg-meta">
+          <span class="msg-badge ${cls}">${label}</span>
+          ${testPill}
+          <span>${data.elapsed}s</span>
+        </div>
+        <div class="bubble">${escapeHtml(data.reply)}</div>
+        <details class="agent-details">
+          <summary>Agent Steps (${(data.steps || []).length})</summary>
+          ${stepsHtml}
+        </details>
+        ${filesHtml ? `<div class="agent-files">${filesHtml}</div>` : ""}`;
+    } else if (data.mode === "compare") {
       const metaLabel = data.recorded
         ? escapeHtml(data.note || "Recorded Apple M4 MLX output")
         : `${data.elapsed}s`;

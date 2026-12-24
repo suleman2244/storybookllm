@@ -16,7 +16,10 @@
       </div>
 
       <div class="mode-switch" role="group" aria-label="Choose model">
-        <button class="mode-btn active" data-mode="lora" title="Phase 2: Qwen2.5-0.5B fine-tuned with your LoRA adapter">
+        <button class="mode-btn active" data-mode="agent" title="Phase 3: Sandboxed Coding Agent (Qwen2.5-Coder-3B + pytest)">
+          Coding Agent
+        </button>
+        <button class="mode-btn" data-mode="lora" title="Phase 2: Qwen2.5-0.5B fine-tuned with your LoRA adapter">
           My Fine-Tuned
         </button>
         <button class="mode-btn" data-mode="base" title="Phase 2: Untuned Qwen2.5-0.5B-Instruct">
@@ -115,6 +118,13 @@
           <h3>Qwen2.5-0.5B + Apple MLX Adapter</h3>
           <p>Froze the pretrained 0.5B weights and trained tiny rank-8 LoRA matrices (<code>W' = W + B·A</code>) on chat-formatted stories so the model consistently outputs a <strong>Title</strong>, <strong>Story</strong>, and closing <strong>Moral</strong>.</p>
           <div class="mini-stats" id="lora-stats">Loading…</div>
+        </div>
+
+        <div class="learn-card">
+          <span class="step-tag">Phase 3 · Autonomous Coding Agent</span>
+          <h3>Sandboxed ReAct Agent (Qwen2.5-Coder-3B)</h3>
+          <p>Runs a <strong>Think → Tool Call → Observe → Fix</strong> loop inside an isolated workspace: writes Python files, runs <code>pytest</code>, reads real tracebacks, and self-corrects until tests pass.</p>
+          <div class="mini-stats">Tools: write_file · read_file · run_python · run_pytest</div>
         </div>
 
         <div class="learn-card">
