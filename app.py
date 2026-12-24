@@ -47,6 +47,7 @@ _ckpt_path = DEPLOY_DIR / "storygpt_nano.pt"
 _tok_path = DEPLOY_DIR / "tokenizer.json"
 _metrics_path = DEPLOY_DIR / "metrics.json"
 _lora_comp_path = ARTIFACTS_DIR / "lora_comparison.json"
+_agent_demo_path = ARTIFACTS_DIR / "agent_demo.json"
 
 WEIGHTS_URL = (
     "https://raw.githubusercontent.com/suleman2244/storybookllm/main/deploy/storygpt_nano.pt"
@@ -64,6 +65,9 @@ TOKENIZER = StoryTokenizer.load(_tok_path)
 METRICS = json.loads(_metrics_path.read_text(encoding="utf-8")) if _metrics_path.exists() else {}
 LORA_COMP = (
     json.loads(_lora_comp_path.read_text(encoding="utf-8")) if _lora_comp_path.exists() else {}
+)
+AGENT_DEMO = (
+    json.loads(_agent_demo_path.read_text(encoding="utf-8")) if _agent_demo_path.exists() else {}
 )
 
 
@@ -160,6 +164,45 @@ Source code & full local FastAPI + live MLX app: **https://github.com/suleman224
 """
 
 
+def build_agent_markdown() -> str:
+    if not AGENT_DEMO:
+        return "No recorded Coding Agent demo found yet."
+
+    steps = AGENT_DEMO.get("steps") or []
+    files = AGENT_DEMO.get("files") or []
+    passed = "✅ PASSED" if AGENT_DEMO.get("tests_passed") else "⚠️ Check Steps"
+    elapsed = AGENT_DEMO.get("elapsed", "—")
+
+    step_lines = []
+    for s in steps:
+        icon = "✓" if s.get("ok") else "✗"
+        obs = s.get("observation") or {}
+        detail = obs.get("output") or obs.get("error") or (f"wrote {obs.get('path')}" if obs.get("path") else "")
+        block = f"- **[{s['step']}] `{s['tool']}` {icon}** — {s.get('thought', '')}"
+        if detail:
+            block += f"\n  ```\n  {detail[:500]}\n  ```"
+        step_lines.append(block)
+
+    file_blocks = []
+    for f in files:
+        file_blocks.append(f"#### `{f['path']}`\n```python\n{f['content'].strip()}\n```")
+
+    return f"""### Phase 3 — Sandboxed Autonomous Coding Agent (`Qwen2.5-Coder-3B`)
+> Runs **100% locally on Apple M4 MLX** (`uv run uvicorn web.server:app --port 8000`).
+> Below is a **real recorded autonomous run** with XML tool calling, sandbox path-traversal protection, and a `finish` guardrail requiring passing `pytest`.
+
+- **Task:** {AGENT_DEMO.get('task', '')}
+- **Result:** **{passed}** · **{len(steps)} steps** · **{elapsed}s**
+- **Summary:** {AGENT_DEMO.get('summary', '')}
+
+#### Agent Step Trace
+{chr(10).join(step_lines)}
+
+#### Generated Sandbox Files
+{chr(10).join(file_blocks)}
+"""
+
+
 def build_lora_markdown() -> str:
     items = LORA_COMP.get("comparisons") or []
     parts = []
@@ -175,9 +218,10 @@ def build_lora_markdown() -> str:
 
 with gr.Blocks(title="StoryLLM — Chat & Portfolio Lab") as demo:
     gr.Markdown(
-        "# StoryLLM\n"
-        "Chat live with a **mini-GPT trained from scratch** (`1.33M` params, PyTorch) "
-        "and explore **before vs. after Apple MLX LoRA fine-tuning** (`Qwen2.5-0.5B`)."
+        "# StoryLLM — 3-Phase AI Engineering Portfolio\n"
+        "Chat live with a **mini-GPT trained from scratch** (`1.33M` params, PyTorch), "
+        "explore **Apple MLX LoRA fine-tuning** (`Qwen2.5-0.5B`), and inspect the "
+        "**Phase 3 Sandboxed Coding Agent** (`Qwen2.5-Coder-3B` + `pytest`)."
     )
 
     with gr.Tabs():
@@ -208,6 +252,9 @@ with gr.Blocks(title="StoryLLM — Chat & Portfolio Lab") as demo:
                     ['Write a short bedtime story that begins with: "Once upon a time, a tiny fox..."'],
                 ],
             )
+
+        with gr.Tab("Coding Agent (Phase 3)"):
+            gr.Markdown(build_agent_markdown())
 
         with gr.Tab("What I Learned"):
             gr.Markdown(build_summary_markdown())
