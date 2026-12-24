@@ -42,6 +42,10 @@ function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function formatInline(s) {
+  return escapeHtml(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
 function setMode(mode) {
   currentMode = mode;
   $$(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
@@ -168,7 +172,7 @@ async function sendMessage() {
           const out = s.observation?.output || s.observation?.error || (s.observation?.path ? `wrote ${s.observation.path}` : "");
           return `
             <div class="agent-step">
-              <div class="agent-step-head">[${s.step}] <strong>${escapeHtml(s.tool)}</strong> ${s.ok ? "✓" : "✗"} — ${escapeHtml(s.thought || "")}</div>
+              <div class="agent-step-head">[${s.step}] <strong>${escapeHtml(s.tool)}</strong> ${s.ok ? "✓" : "✗"} — ${formatInline(s.thought || "")}</div>
               ${out ? `<div class="agent-step-out">${escapeHtml(out)}</div>` : ""}
             </div>`;
         })
@@ -188,7 +192,7 @@ async function sendMessage() {
           ${testPill}
           <span>${data.elapsed}s</span>
         </div>
-        <div class="bubble">${escapeHtml(data.reply)}</div>
+        <div class="bubble">${formatInline(data.reply)}</div>
         <details class="agent-details">
           <summary>Agent Steps (${(data.steps || []).length})</summary>
           ${stepsHtml}
@@ -235,7 +239,8 @@ async function sendMessage() {
 function openDrawer() {
   $("#drawer-backdrop").classList.remove("hidden");
   $("#learn-drawer").classList.remove("hidden");
-  loadStatus();
+  setMode(currentMode);
+loadStatus();
 }
 function closeDrawer() {
   $("#drawer-backdrop").classList.add("hidden");
@@ -402,4 +407,5 @@ $("#tok-input").addEventListener("input", () => {
   tokDebounce = setTimeout(runTokenize, 180);
 });
 
+setMode(currentMode);
 loadStatus();
